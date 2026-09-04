@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp AwayBot | Smart Auto-Reply & AI Assistant</title>
+  <meta name="description" content="Intelligent WhatsApp auto-responder dashboard with customizable away messages, Google Gemini AI integration, and anti-spam cooldown protection.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-background-glow glow-1"></div>
+  <div class="app-background-glow glow-2"></div>
+
+  <!-- Main Container -->
+  <div class="app-layout">
+    
+    <!-- Top Header -->
+    <header class="navbar" id="mainHeader">
+      <div class="brand-group">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+          <span class="bot-badge">AI</span>
+        </div>
+        <div class="brand-titles">
+          <h1>WhatsApp AwayBot</h1>
+          <p class="subtitle">Smart Auto-Responder & Absence Manager</p>
+        </div>
+      </div>
+
+      <div class="nav-controls">
+        <!-- Live Connection Status Pill -->
+        <div class="status-pill" id="connectionBadge">
+          <span class="status-dot pulsing"></span>
+          <span id="connectionText" class="status-label">Initializing...</span>
+        </div>
+
+        <!-- Master Away Mode Toggle -->
+        <div class="away-toggle-card">
+          <div class="toggle-info">
+            <span class="toggle-caption">Away Mode</span>
+            <strong id="awayModeStatusText" class="toggle-status">ACTIVE</strong>
+          </div>
+          <label class="switch" for="awayModeSwitch" title="Toggle Auto-Reply on or off">
+            <input type="checkbox" id="awayModeSwitch" checked>
+            <span class="slider round"></span>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top Alert Notification Bar (Dynamic) -->
+    <div id="toastMessage" class="toast-notification hidden"></div>
+
+    <!-- Quick Overview Stats Grid -->
+    <section class="metrics-grid" id="metricsSection" aria-label="System Metrics">
+      <!-- Session Card -->
+      <div class="card metric-card" id="sessionCard">
+        <div class="card-header">
+          <div class="card-icon icon-whatsapp">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.976.532 1.943.924 3.15.924 3.182 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.766-5.769-5.766zm3.376 8.204c-.149.419-.752.793-1.042.842-.29.048-.669.071-2.164-.548-1.782-.738-2.92-2.544-3.009-2.663-.088-.119-.721-.96-.721-1.831 0-.871.456-1.299.619-1.477.162-.177.354-.222.473-.222.118 0 .236.001.339.006.109.005.255-.041.399.304.148.355.503 1.229.547 1.318.044.089.074.192.015.31-.059.119-.089.192-.177.296-.089.103-.186.23-.266.31-.089.088-.182.185-.078.363.104.177.461.761.989 1.232.68.607 1.253.795 1.431.884.177.089.281.074.384-.044.104-.119.444-.518.562-.695.119-.178.237-.148.399-.089.163.059 1.034.488 1.212.577.177.089.296.133.339.207.045.074.045.429-.104.848z"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">WhatsApp Session</div>
+            <div class="card-value" id="sessionUserLabel">Not Connected</div>
+          </div>
+        </div>
+        <div class="card-footer-note" id="sessionDetailNote">Scan QR to connect your phone</div>
+      </div>
+
+      <!-- Auto-Reply Mode Card -->
+      <div class="card metric-card" id="modeCard">
+        <div class="card-header">
+          <div class="card-icon icon-ai">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Response Engine</div>
+            <div class="card-value" id="activeModeLabel">Custom Template</div>
+          </div>
+        </div>
+        <div class="card-footer-note" id="modeDetailNote">Polite instant pre-set message</div>
+      </div>
+
+      <!-- Cooldown Protection Card -->
+      <div class="card metric-card" id="cooldownCard">
+        <div class="card-header">
+          <div class="card-icon icon-shield">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Anti-Spam Cooldown</div>
+            <div class="card-value" id="cooldownValueLabel">15 mins</div>
+          </div>
+        </div>
+        <div class="card-footer-note">Max 1 auto-reply per sender / window</div>
+      </div>
+
+      <!-- Replies Counter Card -->
+      <div class="card metric-card" id="repliesCountCard">
+        <div class="card-header">
+          <div class="card-icon icon-counter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="card-title">Absence Logs</div>
+            <div class="card-value" id="totalLogsCounter">0</div>
+          </div>
+        </div>
+        <div class="card-footer-note">Events logged during away state</div>
+      </div>
+    </section>
+
+    <!-- Main Content Split Grid -->
+    <div class="dashboard-grid">
+      
+      <!-- Left Column: Authentication / QR / Controls -->
+      <div class="left-column">
+        
+        <!-- QR Code Card (Visible when awaiting login) -->
+        <section class="card qr-section" id="qrContainer">
+          <div class="section-badge">WhatsApp Web Authentication</div>
+          <h2>Link Your WhatsApp</h2>
+          <p class="section-desc">Open WhatsApp on your phone &rarr; <strong>Settings</strong> &rarr; <strong>Linked Devices</strong> &rarr; <strong>Link a Device</strong> and point your camera at the screen:</p>
+          
+          <div class="qr-wrapper" id="qrImageWrapper">
+            <div class="qr-placeholder" id="qrPlaceholder">
+              <div class="spinner"></div>
+              <span>Preparing WhatsApp Client...</span>
+            </div>
+            <img id="qrImage" class="qr-image hidden" alt="WhatsApp Web QR Code" />
+          </div>
+
+          <div class="qr-instructions">
+            <div class="instruction-step">
+              <span class="step-num">1</span>
+              <span>Open WhatsApp &gt; Linked Devices</span>
+            </div>
+            <div class="instruction-step">
+              <span class="step-num">2</span>
+              <span>Scan QR code above</span>
+            </div>
+            <div class="instruction-step">
+              <span class="step-num">3</span>
+              <span>Session stays saved automatically!</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-secondary btn-block" id="btnRestartClient">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 4v6h-6M1 20v-6h6"></path>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            Reload WhatsApp Client
+          </button>
+        </section>
+
+        <!-- Connected Account Card (Visible when authenticated) -->
+        <section class="card connected-card hidden" id="connectedContainer">
+          <div class="connected-badge">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            Connected &amp; Protected
+          </div>
+          <div class="user-profile-display">
+            <div class="user-avatar" id="userAvatarLetter">U</div>
+            <div class="user-profile-info">
+              <h3 id="connectedUserName">WhatsApp User</h3>
+              <p id="connectedUserPhone">+1 234 567 890</p>
+            </div>
+          </div>
+          <div class="connected-features-list">
+            <div class="feature-item">
+              <span class="feature-dot active"></span>
+              <span>Session saved locally in <code>.wwebjs_auth</code></span>
+            </div>
+            <div class="feature-item">
+              <span class="feature-dot active"></span>
+              <span>Self-control supported via <code>.away on</code> / <code>.away off</code></span>
+            </div>
+          </div>
+          <div class="button-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnClearCooldowns">Clear Cooldown Cache</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btnDisconnect">Restart Session</button>
+          </div>
+        </section>
+
+        <!-- Interactive Simulator Card -->
+        <section class="card simulator-card" id="simulatorSection">
+          <div class="section-badge">Simulator</div>
+          <h3>Preview Bot Auto-Reply</h3>
+          <p class="section-desc">Test how the bot answers without waiting for a real contact to message you.</p>
+
+          <form id="simulatorForm">
+            <div class="form-group">
+              <label for="simSenderName">Simulated Contact Name</label>
+              <input type="text" id="simSenderName" class="form-input" value="Sarah" placeholder="Contact name" />
+            </div>
+            <div class="form-group">
+              <label for="simMessageInput">Incoming Message</label>
+              <textarea id="simMessageInput" class="form-input" rows="2" placeholder="e.g., Hey! Are you free for a call right now?">Hey! Are you free for a quick call regarding the project?</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="btnRunSimulation">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Simulate Reply
+            </button>
+          </form>
+
+          <div id="simResultBox" class="sim-result-box hidden">
+            <div class="sim-result-header">
+              <span class="sim-tag" id="simModeTag">Template Reply</span>
+              <span class="sim-timestamp">Just now</span>
+            </div>
+            <div class="sim-bubble" id="simReplyBubble"></div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column: Settings & Live Activity Stream -->
+      <div class="right-column">
+        
+        <!-- Configuration Tabs -->
+        <section class="card settings-card" id="settingsSection">
+          <div class="settings-header">
+            <div>
+              <h2>Auto-Reply Configuration</h2>
+              <p class="section-desc">Tailor how the chatbot responds when you're away.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnSaveConfig">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              Save Settings
+            </button>
+          </div>
+
+          <!-- Mode Selector Radio Pills -->
+          <div class="form-group">
+            <label class="form-label">Response Mode</label>
+            <div class="mode-selector-grid">
+              <label class="mode-pill" for="modeTemplate">
+                <input type="radio" name="replyModeRadio" id="modeTemplate" value="template" checked>
+                <div class="mode-content">
+                  <div class="mode-title">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                    Custom Template
+                  </div>
+                  <p class="mode-desc">Reliable static away message with <code>{name}</code> personal placeholder.</p>
+                </div>
+              </label>
+
+              <label class="mode-pill" for="modeAi">
+                <input type="radio" name="replyModeRadio" id="modeAi" value="ai">
+                <div class="mode-content">
+                  <div class="mode-title">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+                      <path d="M12 12L2.1 12.05"></path>
+                      <path d="M12 12a10 10 0 0 0 7.07-7.07"></path>
+                    </svg>
+                    Smart Gemini AI
+                  </div>
+                  <p class="mode-desc">Reads incoming chats and writes thoughtful contextual replies based on your prompt.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Template Settings View -->
+          <div id="templateSettingsView" class="settings-subview">
+            <div class="form-group">
+              <label for="templateMessageInput" class="form-label">
+                Away Message Template
+                <span class="label-hint">Use <code>{name}</code> to insert contact's name</span>
+              </label>
+              <textarea id="templateMessageInput" class="form-input" rows="3" placeholder="Enter the exact reply contacts will receive..."></textarea>
+            </div>
+          </div>
+
+          <!-- Gemini AI Settings View -->
+          <div id="aiSettingsView" class="settings-subview hidden">
+            <div class="form-group">
+              <div class="label-row">
+                <label for="geminiApiKeyInput" class="form-label">Google Gemini API Key</label>
+                <a href="https://aistudio.google.com/" target="_blank" rel="noopener" class="help-link">Get Free Key &rarr;</a>
+              </div>
+              <div class="password-input-wrapper">
+                <input type="password" id="geminiApiKeyInput" class="form-input" placeholder="Paste AI Studio API key here" />
+                <button type="button" class="btn-toggle-eye" id="btnToggleApiKeyEye" title="Show/Hide Key">👁️</button>
+              </div>
+              <span class="input-note">Keys are stored locally in config.json and used solely for your auto-replies.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="aiPromptInput" class="form-label">
+                AI Persona &amp; Handling Instructions
+                <span class="label-hint">Guide how Gemini answers on your behalf</span>
+              </label>
+              <textarea id="aiPromptInput" class="form-input" rows="4" placeholder="e.g. Tell the person I am attending a client presentation until 5:30 PM. Be polite and concise. If it sounds urgent, advise them to call directly."></textarea>
+            </div>
+          </div>
+
+          <!-- Rules & Spam Prevention Accordion/Grid -->
+          <div class="guardrails-box">
+            <h4 class="guardrails-title">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              Safeguards &amp; Privacy Rules
+            </h4>
+            <div class="rules-grid">
+              <div class="form-group">
+                <label for="cooldownInput" class="form-label">Per-Contact Cooldown (Minutes)</label>
+                <div class="input-with-suffix">
+                  <input type="number" id="cooldownInput" class="form-input" min="1" max="1440" value="15" />
+                  <span class="suffix">min</span>
+                </div>
+                <span class="input-note">Prevents spamming people if they send multiple rapid messages.</span>
+              </div>
+
+              <div class="checkboxes-stack">
+                <label class="custom-checkbox">
+                  <input type="checkbox" id="checkIgnoreGroups" checked>
+                  <span class="checkmark"></span>
+                  <span class="checkbox-label">
+                    <strong>Ignore Group Messages</strong>
+                    <span class="subtext">Never auto-reply in group chats to avoid embarrassing replies.</span>
+                  </span>
+                </label>
+
+                <label class="custom-checkbox">
+                  <input type="checkbox" id="checkIgnoreBroadcasts" checked>
+                  <span class="checkmark"></span>
+                  <span class="checkbox-label">
+                    <strong>Ignore Status Updates &amp; Broadcasts</strong>
+                    <span class="subtext">Skip automated WhatsApp broadcast stories.</span>
+                  </span>
+                </label>
+
+                <label class="custom-checkbox">
+                  <input type="checkbox" id="checkSelfCommands" checked>
+                  <span class="checkmark"></span>
+                  <span class="checkbox-label">
+                    <strong>Enable Mobile WhatsApp Self-Commands</strong>
+                    <span class="subtext">Send <code>.away on</code> or <code>.away off</code> to your own chat to toggle on the go.</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Live Activity Logs Stream -->
+        <section class="card activity-section" id="logsSection">
+          <div class="activity-header">
+            <div class="title-with-pill">
+              <h2>Live Activity Feed</h2>
+              <span class="live-indicator">
+                <span class="status-dot pulsing-emerald"></span> Live Stream
+              </span>
+            </div>
+            <div class="activity-controls">
+              <select id="logFilterSelect" class="select-dropdown" aria-label="Filter logs">
+                <option value="all">All Events</option>
+                <option value="replied">Replies Sent Only</option>
+                <option value="skipped">Skipped / Cooldown</option>
+                <option value="system">System Events</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnClearLogs">Clear</button>
+            </div>
+          </div>
+
+          <div class="logs-container" id="logsContainer">
+            <div class="empty-logs" id="emptyLogsPlaceholder">
+              <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <p>No chat activity recorded yet.</p>
+              <span>When someone messages you during Away Mode, the incoming text and the bot's auto-reply will appear here in real time.</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <span>WhatsApp AwayBot Engine &bull; Runs locally on your machine with end-to-end WhatsApp privacy &bull; Multi-Device Protocol</span>
+    </footer>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
